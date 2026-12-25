@@ -5,7 +5,7 @@
 
 JetBrains Mono is available as a standalone download, and is also bundled in all JetBrains IDEs. Discover more font features & design on its [web page](https://jetbrains.com/mono/). 
 
-Default version of JetBrains Mono comes with OpenType features and ligatures (which can always be toggled on & off in the settings). If your IDE doesn’t support OpenType, use a special version of the font — [JetBrains Mono NL](https://github.com/JetBrains/JetBrainsMono/tree/master/fonts/ttf), which doesn’t include any ligatures.
+Default version of JetBrains Mono comes with OpenType features and ligatures (which can always be toggled on & off in the settings). If your IDE doesn’t support OpenType, use a special version of the font — [JetBrains Mono NL (archived TTF files)](fonts/archives/ttf), which doesn’t include any ligatures.
 
 # **Installation**
 
@@ -81,7 +81,7 @@ A ligature is a character consisting of two or more joined symbols. Traditionall
 
 ![Alt text](images/ligatures-2@2x.gif)
 
-> **Note** if your IDE doesn’t support OpenType features and ligatures, use [JetBrains Mono NL](https://github.com/JetBrains/JetBrainsMono/tree/master/fonts/ttf) instead.
+> **Note** if your IDE doesn’t support OpenType features and ligatures, use [JetBrains Mono NL (archived TTF files)](fonts/archives/ttf) instead.
 
 ## OpenType features
 Starting from v2.304, JetBrains Mono has added support for alternate characters.
