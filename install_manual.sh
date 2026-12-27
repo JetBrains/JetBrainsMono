@@ -48,7 +48,7 @@ function download() {
   url="${1}"
   save_as="${2}"
 
-  curl -sL "${1}" -o "${save_as}" || die "Unable to download: ${url}"
+  curl -fsSL "${url}" -o "${save_as}" || die "Unable to download: ${url}"
 }
 
 # Generate temporary filename
@@ -73,7 +73,16 @@ function extract() {
   archive="${1}"
   extract_to="${2}"
 
-  unzip -o "${archive}" -d "${extract_to}" >/dev/null 2>&1
+  # Ignore options such as UNZIP=-t that turn extraction into an archive test.
+  local -x UNZIP="" UNZIPOPT=""
+  local font
+  font=$(
+    set -o pipefail
+    unzip -Z1 "${archive}" | awk 'tolower($0) ~ /\.(ttf|otf)$/ && !found { print; found = 1 } END { exit !found }'
+  ) || die "Unable to find fonts in archive: ${archive}"
+
+  unzip -o "${archive}" -d "${extract_to}" >/dev/null || die "Unable to extract fonts to: ${extract_to}"
+  [ -f "${extract_to}/${font}" ] || die "Font was not extracted: ${font}"
 }
 
 # Create fonts directory
@@ -91,10 +100,16 @@ function build_fonts_cache() {
   fc-cache -f || die "Unable to build fonts cache"
 }
 
-# Remove temporary file
+# Remove temporary files, including after a failed download or extraction
 function cleanup() {
 
-  unlink "${*}" || die "Unable to unlink: ${*}"
+  local file failed=0
+  for file in "${TEMP_LATEST_INFO}" "${TEMP_FONTS_ARCHIVE}"; do
+    if [ -n "${file}" ]; then
+      unlink "${file}" || failed=1
+    fi
+  done
+  return "${failed}"
 }
 
 # Start point
@@ -104,7 +119,9 @@ function main() {
 
   check_requirements
 
-  TEMP_LATEST_INFO=$(get_tempfile)
+  TEMP_FONTS_ARCHIVE=""
+  TEMP_LATEST_INFO=$(get_tempfile) || die "Unable to create temporary release file"
+  trap cleanup EXIT
 
   echo "Downloading latest release info: ${LATEST_RELEASE_INFO}"
   download "${LATEST_RELEASE_INFO}" "${TEMP_LATEST_INFO}"
@@ -114,7 +131,7 @@ function main() {
   echo "Latest fonts version: ${TAG_NAME}"
 
   BROWSER_URL=$(get_item "browser_download_url" "${TEMP_LATEST_INFO}")
-  TEMP_FONTS_ARCHIVE=$(get_tempfile)
+  TEMP_FONTS_ARCHIVE=$(get_tempfile) || die "Unable to create temporary archive"
   echo "Downloading fonts archive: ${BROWSER_URL}"
   download "${BROWSER_URL}" "${TEMP_FONTS_ARCHIVE}"
 
@@ -127,8 +144,8 @@ function main() {
   build_fonts_cache
 
   echo "Cleaning up..."
-  cleanup "${TEMP_LATEST_INFO}"
-  cleanup "${TEMP_FONTS_ARCHIVE}"
+  trap - EXIT
+  cleanup || die "Unable to remove temporary files"
 
   echo "Fonts have been installed"
 }
